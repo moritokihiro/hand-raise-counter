@@ -6,6 +6,7 @@ import {
 
 const video = document.querySelector("#camera");
 const canvas = document.querySelector("#overlay");
+const viewer = document.querySelector("#viewer");
 const ctx = canvas.getContext("2d");
 
 const statusEl = document.querySelector("#status");
@@ -124,10 +125,23 @@ function resizeCanvas() {
   const rect = canvas.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
+  if (!rect.width || !rect.height) return;
+
   canvas.width = Math.round(rect.width * dpr);
   canvas.height = Math.round(rect.height * dpr);
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+// 実際のカメラ映像の縦横比に表示領域を合わせる。
+// video・canvasが同じ領域になるため、検出枠の座標も一致する。
+function syncViewerAspectRatio() {
+  if (!video.videoWidth || !video.videoHeight) return;
+
+  viewer.style.aspectRatio =
+    `${video.videoWidth} / ${video.videoHeight}`;
+
+  resizeCanvas();
 }
 
 // 挙手人数を更新
@@ -293,7 +307,8 @@ async function startCamera() {
 
     await video.play();
 
-    resizeCanvas();
+    // メタデータ取得後、実際の映像比率に表示枠を合わせる。
+    syncViewerAspectRatio();
 
     placeholder.hidden = true;
 
@@ -438,8 +453,10 @@ resetButton.addEventListener(
 
 window.addEventListener(
   "resize",
-  resizeCanvas
+  () => requestAnimationFrame(syncViewerAspectRatio)
 );
+
+video.addEventListener("loadedmetadata", syncViewerAspectRatio);
 
 window.addEventListener(
   "pagehide",
