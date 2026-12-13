@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>挙手カウンター</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">REAL-TIME VISION</p>
+        <h1>挙手カウンター</h1>
+        <p class="subtitle">カメラ映像から挙手している人数を自動で数えます。</p>
+      </div>
+      <span id="status" class="status" aria-live="polite">カメラ未起動</span>
+    </header>
+
+    <section class="stats" aria-label="カウント">
+      <article class="stat-card current">
+        <span class="stat-label">現在の挙手人数</span>
+        <strong id="currentCount">0</strong>
+        <span class="stat-unit">人</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">最大挙手人数</span>
+        <strong id="maxCount">0</strong>
+        <span class="stat-unit">人</span>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">検出人数</span>
+        <strong id="detectedCount">0</strong>
+        <span class="stat-unit">人</span>
+      </article>
+    </section>
+
+    <section class="viewer-card">
+      <div class="viewer-heading">
+        <div>
+          <h2>カメラ映像</h2>
+          <p>枠が表示された人を検出しています。</p>
+        </div>
+        <span id="fpsLabel" class="fps">待機中</span>
+      </div>
+      <div id="viewer" class="viewer">
+        <video id="camera" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div id="placeholder" class="placeholder">
+          <div class="camera-icon">◎</div>
+          <strong>カメラを開始してください</strong>
+          <span>カメラへのアクセス許可が必要です。</span>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="startButton" class="button primary">カメラを開始</button>
+        <button id="stopButton" class="button secondary" disabled>停止</button>
+        <button id="resetButton" class="button ghost">最大人数をリセット</button>
+      </div>
+      <p class="privacy-note">映像はこのブラウザ内で処理され、サーバーには送信されません。</p>
+    </section>
+
+    <section class="help-card">
+      <h2>検出のしくみ</h2>
+      <p>MediaPipe Pose Landmarkerで肩・肘・手首などの位置を推定し、手首が肩より十分高い場合に「挙手」と判定します。手を下ろすと次の解析でカウントから外れます。</p>
+      <p class="caution">※ 人が重なっている場合、画面外にいる場合、暗い場所などでは検出精度が下がります。カメラを固定し、上半身と両腕が映るようにしてください。</p>
+    </section>
+    <footer>挙手カウンター · GitHub Pagesで動作</footer>
+  </main>
+</body>
+</html>
