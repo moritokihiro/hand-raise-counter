@@ -1,41 +1,63 @@
+
 # 挙手カウンター
 
-カメラ映像から複数人の姿勢を推定し、手を肩より高く上げている人数をリアルタイム表示する静的Webアプリです。
+スマートフォンのカメラ映像から
+挙手している人数をリアルタイムに検出するWebアプリです。
 
-## 機能
+## Features
 
-- カメラ映像からリアルタイムに挙手人数を表示
-- 手を下ろすとカウントから解除
-- 最大挙手人数を記録（ページを開いている間）
-- 検出した人物を枠で表示（挙手中は緑、未挙手は黄）
-- 映像はブラウザ内で処理し、アプリ独自のサーバーには送信しない
+- 背面カメラ対応
+- リアルタイム挙手人数表示
+- 手を下ろすとカウント解除
+- 最大挙手人数の記録
+- 人物検出枠の表示
+- 複数人の姿勢推定
+- ブラウザ内で画像処理
 
-## GitHub Pagesで公開する
+## Technology
 
-1. GitHubで新しいリポジトリを作成（例: `hand-raise-counter`）。
-2. このZIPを展開し、中身をリポジトリのルートに配置する。
-3. `index.html`、`app.js`、`style.css`、`.github/workflows/pages.yml` がルート配下にあることを確認する。
-4. GitHubの **Settings → Pages → Build and deployment** で **Source: GitHub Actions** を選択する。
-5. `main` ブランチに push する。Actionsの `Deploy to GitHub Pages` が成功すると公開URLが表示される。
+- HTML
+- CSS
+- JavaScript
+- MediaPipe Pose Landmarker
+- GitHub Pages
+- GitHub Actions
 
-## ローカルで試す
+## Camera
 
-カメラ利用にはHTTPSまたはlocalhostが必要です。リポジトリのルートで次を実行します。
+背面カメラを優先して使用します。
 
-```bash
-python3 -m http.server 8000
-```
+スマートフォンを横向きにして、
+教室全体が映る位置に設置してください。
 
-ブラウザで `http://localhost:8000` を開きます。
+## Detection
 
-## 判定ロジック
+MediaPipe Pose Landmarker Fullを使用します。
 
-左右いずれかの手首が、対応する肩より一定距離（画面高の約3.5%）上にある場合に挙手と判定します。手を下ろした場合は次の映像解析で解除されます。人物検出はMediaPipe Pose Landmarkerを使用します。
+- Maximum poses: 60
+- Detection confidence: 0.4
+- Presence confidence: 0.4
+- Tracking confidence: 0.5
+- Inference interval: 200ms
 
-## 注意点・調整
+## Deployment
 
-- 初回起動時にMediaPipeのWASMと姿勢推定モデルをCDNから読み込みます。初回はネットワーク状況により時間がかかります。
-- 現在は `numPoses: 20` に設定しています。端末性能に応じて `app.js` 内の値を調整してください。
-- カメラの画角、照明、人物同士の重なり、腕の見え方によって検出結果が変わります。
-- 現在の最大人数はページを再読み込みするとリセットされます。
-- ブラウザや端末によってGPU delegateが利用できない場合があります。その場合は `app.js` の `delegate: "GPU"` を削除してCPU実行を試してください。
+GitHub Pagesを利用します。
+
+Settings > Pages > Build and deployment
+
+Source: GitHub Actions
+
+mainブランチへのpushで自動デプロイされます。
+
+## Privacy
+
+カメラ映像はブラウザ内で処理されます。
+アプリ独自のサーバーへの映像送信はありません。
+
+## Limitations
+
+- 遠距離の人物は検出が難しい場合があります。
+- 人物の重なりによって検出漏れが発生します。
+- 端末の性能によって処理速度が変わります。
+- 最大人数はページを開いている間のみ保持されます。
