@@ -16,7 +16,7 @@
         <p class="eyebrow">REAL-TIME VISION</p>
         <h1>挙手カウンター</h1>
         <p class="subtitle">
-          ○・×のラインごとに挙手人数を数えて記録します。
+          質問に当てはまる人が挙手すると、人数をリアルタイムで数えます。
         </p>
       </div>
       <span id="status" class="status" aria-live="polite">
@@ -32,7 +32,7 @@
       </article>
 
       <article class="stat-card">
-        <span class="stat-label">最大挙手人数</span>
+        <span class="stat-label">この質問の最大人数</span>
         <strong id="maxCount">0</strong>
         <span class="stat-unit">人</span>
       </article>
@@ -42,26 +42,6 @@
         <strong id="detectedCount">0</strong>
         <span class="stat-unit">人</span>
       </article>
-    </section>
-
-    <section class="answer-card">
-      <h2>回答ラインの人数</h2>
-      <p>○のライン、×のラインで順番に挙手して、人数を記録します。</p>
-      <div class="answer-counts">
-        <article class="answer-count circle">
-          <span>○ ライン</span>
-          <strong id="circleCount">—</strong>
-          <span>人</span>
-          <button id="captureCircleButton" class="button primary" disabled>○の人数を記録</button>
-        </article>
-        <article class="answer-count cross">
-          <span>× ライン</span>
-          <strong id="crossCount">—</strong>
-          <span>人</span>
-          <button id="captureCrossButton" class="button secondary" disabled>×の人数を記録</button>
-        </article>
-      </div>
-      <button id="clearAnswersButton" class="button ghost">○・×の記録をクリア</button>
     </section>
 
     <section class="viewer-card">
@@ -94,7 +74,7 @@
         </button>
 
         <button id="resetButton" class="button ghost">
-          最大人数をリセット
+          次の質問へ（最大人数をリセット）
         </button>
       </div>
 
@@ -110,7 +90,7 @@
         複数領域で同じ人物が検出された場合は重複を除去します。
         左右いずれかの手首が肩より十分高い場合に挙手と判定します。
         直近5回の検出人数の中央値を表示し、一時的な検出数の揺れを抑えます。
-        ○・×の各ラインで挙手した後、対応する記録ボタンを押すと人数を保存します。
+        質問が変わったら「次の質問へ」を押して、その質問の最大人数をリセットしてください。
       </p>
 
       <p class="caution">
