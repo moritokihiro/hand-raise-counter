@@ -292,3 +292,20 @@ footer {
     min-height: 48px;
   }
 }
+
+
+.error-log {
+  margin: 0 0 16px;
+  padding: 14px;
+  border: 1px solid #a94d58;
+  border-radius: 12px;
+  background: #351f25;
+  color: #ffd4d8;
+  font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.error-log[hidden] {
+  display: none;
+}
