@@ -79,6 +79,13 @@ let lastFrameAt = 0;
 const countHistory = [];
 const COUNT_HISTORY_SIZE = 5;
 
+// 人物IDを一時的に保持するトラッキング設定
+const TRACK_MEMORY_MS = 5000;
+const RAISE_MEMORY_MS = 600;
+const TRACK_MATCH_DISTANCE = 0.035;
+let personTracks = [];
+let nextTrackId = 1;
+
 // MediaPipe Pose Landmarkの番号
 const LANDMARK = {
   LEFT_SHOULDER: 11,
@@ -200,26 +207,102 @@ function syncViewerAspectRatio() {
   resizeCanvas();
 }
 
-// 挙手人数を更新
+// 人物の位置を使って、現在の検出結果と過去の人物IDを対応付ける。
 function updateCounts(poses) {
-  const raisedIndices = new Set();
+  const now = performance.now();
+  const detections = poses.map((pose, index) => ({
+    index,
+    center: getPoseCenter(pose),
+    raised: poseIsRaisingHand(pose)
+  })).filter(item => item.center);
 
-  poses.forEach((pose, index) => {
-    if (poseIsRaisingHand(pose)) {
-      raisedIndices.add(index);
+  // 5秒以上見つからない人物はキャッシュから削除する。
+  personTracks = personTracks.filter(
+    track => now - track.lastSeen <= TRACK_MEMORY_MS
+  );
+
+  // 全組み合わせの距離を計算し、近いものから1対1で割り当てる。
+  const candidates = [];
+  detections.forEach((detection, detectionIndex) => {
+    personTracks.forEach((track, trackIndex) => {
+      const distance = Math.hypot(
+        detection.center.x - track.x,
+        detection.center.y - track.y
+      );
+
+      if (distance <= TRACK_MATCH_DISTANCE) {
+        candidates.push({ detectionIndex, trackIndex, distance });
+      }
+    });
+  });
+  candidates.sort((a, b) => a.distance - b.distance);
+
+  const matchedDetections = new Set();
+  const matchedTracks = new Set();
+  const assignedTracks = new Map();
+
+  for (const candidate of candidates) {
+    if (
+      matchedDetections.has(candidate.detectionIndex) ||
+      matchedTracks.has(candidate.trackIndex)
+    ) continue;
+
+    matchedDetections.add(candidate.detectionIndex);
+    matchedTracks.add(candidate.trackIndex);
+    assignedTracks.set(
+      candidate.detectionIndex,
+      personTracks[candidate.trackIndex]
+    );
+  }
+
+  detections.forEach((detection, detectionIndex) => {
+    let track = assignedTracks.get(detectionIndex);
+
+    if (!track) {
+      track = {
+        id: nextTrackId++,
+        x: detection.center.x,
+        y: detection.center.y,
+        lastSeen: now,
+        raisedUntil: 0
+      };
+      personTracks.push(track);
+    }
+
+    // 位置の揺れを少し平滑化する。
+    track.x = track.x * 0.35 + detection.center.x * 0.65;
+    track.y = track.y * 0.35 + detection.center.y * 0.65;
+    track.lastSeen = now;
+
+    if (detection.raised) {
+      track.raisedUntil = now + RAISE_MEMORY_MS;
+    }
+
+    detection.track = track;
+  });
+
+  const raisedIndices = new Set();
+  detections.forEach(detection => {
+    if (detection.track && detection.track.raisedUntil > now) {
+      raisedIndices.add(detection.index);
     }
   });
 
-  const rawCount = raisedIndices.size;
+  // 現在の挙手数は、挙手判定が途切れても最大0.6秒だけ保持する。
+  const rawCount = personTracks.filter(
+    track => track.raisedUntil > now
+  ).length;
+
   countHistory.push(rawCount);
   if (countHistory.length > COUNT_HISTORY_SIZE) countHistory.shift();
 
-  // 直近5回の中央値を表示し、一時的な検出揺れを抑える。
   const sortedCounts = [...countHistory].sort((a, b) => a - b);
   const count = sortedCounts[Math.floor(sortedCounts.length / 2)];
 
   currentEl.textContent = String(count);
-  detectedEl.textContent = String(poses.length);
+  detectedEl.textContent = String(
+    personTracks.filter(track => now - track.lastSeen <= TRACK_MEMORY_MS).length
+  );
 
   if (count > maxRaised) {
     maxRaised = count;
@@ -444,6 +527,9 @@ async function startCamera() {
     return;
   }
 
+  personTracks = [];
+  nextTrackId = 1;
+  countHistory.length = 0;
   errorLog.hidden = true;
   startButton.disabled = true;
 
@@ -600,6 +686,7 @@ function stopCamera() {
   startButton.disabled = false;
   stopButton.disabled = true;
   countHistory.length = 0;
+  personTracks = [];
 }
 
 
