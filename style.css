@@ -163,7 +163,9 @@ canvas {
 }
 
 video {
-  object-fit: fill;
+  /* 映像を引き伸ばさず、カメラ本来の縦横比で表示する */
+  object-fit: contain;
+  object-position: center;
 }
 
 canvas {
