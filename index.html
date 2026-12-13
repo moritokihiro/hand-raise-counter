@@ -16,7 +16,7 @@
         <p class="eyebrow">REAL-TIME VISION</p>
         <h1>挙手カウンター</h1>
         <p class="subtitle">
-          カメラ映像から挙手している人数を自動で数えます。
+          ○・×のラインごとに挙手人数を数えて記録します。
         </p>
       </div>
       <span id="status" class="status" aria-live="polite">
@@ -42,6 +42,26 @@
         <strong id="detectedCount">0</strong>
         <span class="stat-unit">人</span>
       </article>
+    </section>
+
+    <section class="answer-card">
+      <h2>回答ラインの人数</h2>
+      <p>○のライン、×のラインで順番に挙手して、人数を記録します。</p>
+      <div class="answer-counts">
+        <article class="answer-count circle">
+          <span>○ ライン</span>
+          <strong id="circleCount">—</strong>
+          <span>人</span>
+          <button id="captureCircleButton" class="button primary" disabled>○の人数を記録</button>
+        </article>
+        <article class="answer-count cross">
+          <span>× ライン</span>
+          <strong id="crossCount">—</strong>
+          <span>人</span>
+          <button id="captureCrossButton" class="button secondary" disabled>×の人数を記録</button>
+        </article>
+      </div>
+      <button id="clearAnswersButton" class="button ghost">○・×の記録をクリア</button>
     </section>
 
     <section class="viewer-card">
@@ -89,10 +109,14 @@
         カメラ映像を重なりのある4領域に分け、それぞれを拡大してMediaPipe Pose Landmarkerで姿勢を推定します。
         複数領域で同じ人物が検出された場合は重複を除去します。
         左右いずれかの手首が肩より十分高い場合に挙手と判定します。
+        直近5回の検出人数の中央値を表示し、一時的な検出数の揺れを抑えます。
+        ○・×の各ラインで挙手した後、対応する記録ボタンを押すと人数を保存します。
       </p>
 
       <p class="caution">
-        ※ 4領域を解析するため、従来よりスマホへの負荷が高くなります。
+        ※ 現段階では頭部専用検出器や人物ID追跡は未導入で、Pose Landmarkerによる姿勢推定を使っています。
+        そのため、重なった人や腕だけが見える人を正確に数えられる保証はありません。
+        4領域を解析するため、従来よりスマホへの負荷が高くなります。
         人物の重なり、距離、照明、端末性能によって検出精度は変わります。
         50人以上・15m以上の環境では実際の教室での確認が必要です。
       </p>
