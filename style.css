@@ -292,3 +292,69 @@ footer {
     min-height: 48px;
   }
 }
+
+
+.answer-card {
+  margin-bottom: 18px;
+  padding: 20px;
+  border: 1px solid #27364b;
+  border-radius: 18px;
+  background: rgba(19, 30, 47, .95);
+}
+
+.answer-card h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.answer-card > p {
+  color: #a8b5c9;
+  font-size: 13px;
+}
+
+.answer-counts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 14px 0;
+}
+
+.answer-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid #34445c;
+  border-radius: 14px;
+}
+
+.answer-count > span:first-child {
+  flex-basis: 100%;
+  color: #aebbd0;
+  font-size: 13px;
+}
+
+.answer-count strong {
+  font-size: 40px;
+  font-variant-numeric: tabular-nums;
+}
+
+.answer-count.circle strong {
+  color: #8ce5bd;
+}
+
+.answer-count.cross strong {
+  color: #f0a5a5;
+}
+
+.answer-count .button {
+  flex-basis: 100%;
+  margin-top: 8px;
+}
+
+@media (max-width: 520px) {
+  .answer-counts {
+    grid-template-columns: 1fr;
+  }
+}
