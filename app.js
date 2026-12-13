@@ -27,10 +27,21 @@ const WASM_URL =
   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 
 // 推論設定
-const MAX_POSES = 60;
-const INFERENCE_INTERVAL = 200;
-const VISIBILITY_THRESHOLD = 0.45;
+// 画面を4つの重なり合う領域に分け、遠くの人物を大きくして解析する。
+const TILE_RATIO = 0.62;
+const TILE_SIZE = 640;
+const MAX_POSES_PER_TILE = 20;
+const INFERENCE_INTERVAL = 300;
+const VISIBILITY_THRESHOLD = 0.40;
 const RAISE_MARGIN = 0.035;
+
+const tileCanvases = Array.from({ length: 4 }, () => {
+  const tileCanvas = document.createElement("canvas");
+  return {
+    canvas: tileCanvas,
+    context: tileCanvas.getContext("2d", { willReadFrequently: false })
+  };
+});
 
 let landmarker = null;
 let stream = null;
@@ -71,6 +82,27 @@ function isHandRaised(pose, wristIndex, shoulderIndex) {
   }
 
   return wrist.y < shoulder.y - RAISE_MARGIN;
+}
+
+// 同じ人物が複数タイルで検出された場合に備え、肩の中心位置を求める。
+function getPoseCenter(pose) {
+  const left = pose[LANDMARK.LEFT_SHOULDER];
+  const right = pose[LANDMARK.RIGHT_SHOULDER];
+
+  if (isVisible(left) && isVisible(right)) {
+    return {
+      x: (left.x + right.x) / 2,
+      y: (left.y + right.y) / 2
+    };
+  }
+
+  const visiblePoints = pose.filter(isVisible);
+  if (!visiblePoints.length) return null;
+
+  return {
+    x: visiblePoints.reduce((sum, point) => sum + point.x, 0) / visiblePoints.length,
+    y: visiblePoints.reduce((sum, point) => sum + point.y, 0) / visiblePoints.length
+  };
 }
 
 // 左右どちらかの手が上がっていれば挙手
@@ -222,6 +254,91 @@ function drawResults(poses, raisedIndices) {
   });
 }
 
+// 4つの重なり合う領域を作る。領域ごとに元映像より大きく表示して推論する。
+function getTileRegions() {
+  const width = video.videoWidth;
+  const height = video.videoHeight;
+  const tileWidth = width * TILE_RATIO;
+  const tileHeight = height * TILE_RATIO;
+  const offsetX = width - tileWidth;
+  const offsetY = height - tileHeight;
+
+  return [
+    { x: 0, y: 0, width: tileWidth, height: tileHeight },
+    { x: offsetX, y: 0, width: tileWidth, height: tileHeight },
+    { x: 0, y: offsetY, width: tileWidth, height: tileHeight },
+    { x: offsetX, y: offsetY, width: tileWidth, height: tileHeight }
+  ];
+}
+
+// タイル内の座標を元映像全体の正規化座標に戻す。
+function mapPoseToFullFrame(pose, region) {
+  return pose.map(point => ({
+    ...point,
+    x: (region.x + point.x * region.width) / video.videoWidth,
+    y: (region.y + point.y * region.height) / video.videoHeight
+  }));
+}
+
+// 同じ人物を複数タイルで検出した結果を除去する。
+function removeDuplicatePoses(poses) {
+  const uniquePoses = [];
+
+  for (const pose of poses) {
+    const center = getPoseCenter(pose);
+    if (!center) continue;
+
+    const duplicate = uniquePoses.some(existingPose => {
+      const existingCenter = getPoseCenter(existingPose);
+      if (!existingCenter) return false;
+
+      return Math.hypot(
+        center.x - existingCenter.x,
+        center.y - existingCenter.y
+      ) < 0.025;
+    });
+
+    if (!duplicate) uniquePoses.push(pose);
+  }
+
+  return uniquePoses;
+}
+
+// 4領域を順番に解析し、座標を統合して重複を除去する。
+function detectPosesInTiles() {
+  const regions = getTileRegions();
+  const allPoses = [];
+
+  regions.forEach((region, index) => {
+    const tile = tileCanvases[index];
+    const scale = TILE_SIZE / Math.max(region.width, region.height);
+
+    tile.canvas.width = Math.max(1, Math.round(region.width * scale));
+    tile.canvas.height = Math.max(1, Math.round(region.height * scale));
+
+    tile.context.drawImage(
+      video,
+      region.x,
+      region.y,
+      region.width,
+      region.height,
+      0,
+      0,
+      tile.canvas.width,
+      tile.canvas.height
+    );
+
+    const result = landmarker.detect(tile.canvas);
+    const tilePoses = (result.landmarks || []).map(pose =>
+      mapPoseToFullFrame(pose, region)
+    );
+
+    allPoses.push(...tilePoses);
+  });
+
+  return removeDuplicatePoses(allPoses);
+}
+
 // MediaPipeモデルを初期化
 async function loadModel() {
   if (landmarker) return;
@@ -236,9 +353,10 @@ async function loadModel() {
       delegate: "GPU"
     },
 
-    runningMode: "VIDEO",
+    // 静止画像モードで各タイルを独立して解析する。
+    runningMode: "IMAGE",
 
-    numPoses: MAX_POSES,
+    numPoses: MAX_POSES_PER_TILE,
 
     minPoseDetectionConfidence: 0.4,
     minPosePresenceConfidence: 0.4,
@@ -370,12 +488,7 @@ function renderLoop() {
 
     lastFrameAt = now;
 
-    const result = landmarker.detectForVideo(
-      video,
-      now
-    );
-
-    const poses = result.landmarks || [];
+    const poses = detectPosesInTiles();
 
     const raisedIndices = updateCounts(poses);
 
