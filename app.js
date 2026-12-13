@@ -417,6 +417,34 @@ async function loadModel() {
 
 // カメラを起動
 async function startCamera() {
+  const requiredElements = {
+    camera: video,
+    overlay: canvas,
+    viewer,
+    status: statusEl,
+    startButton,
+    stopButton,
+    resetButton,
+    currentCount: currentEl,
+    maxCount: maxEl,
+    detectedCount: detectedEl,
+    fpsLabel: fpsEl,
+    placeholder,
+    errorLog
+  };
+  const missing = Object.entries(requiredElements)
+    .filter(([, element]) => !element)
+    .map(([name]) => name);
+
+  if (missing.length) {
+    showError(
+      "画面の部品を取得できません",
+      new Error("見つからないHTML要素: " + missing.join(", "))
+    );
+    return;
+  }
+
+  errorLog.hidden = true;
   startButton.disabled = true;
 
   try {
@@ -481,10 +509,7 @@ async function startCamera() {
   } catch (error) {
     console.error(error);
 
-    statusEl.textContent =
-      error.message || "起動に失敗しました";
-
-    statusEl.className = "status error";
+    showError("カメラ起動エラー", error);
 
     if (stream) {
       stream.getTracks().forEach(track => track.stop());
