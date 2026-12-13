@@ -14,11 +14,6 @@ const currentEl = document.querySelector("#currentCount");
 const maxEl = document.querySelector("#maxCount");
 const detectedEl = document.querySelector("#detectedCount");
 const fpsEl = document.querySelector("#fpsLabel");
-const circleCountEl = document.querySelector("#circleCount");
-const crossCountEl = document.querySelector("#crossCount");
-const captureCircleButton = document.querySelector("#captureCircleButton");
-const captureCrossButton = document.querySelector("#captureCrossButton");
-const clearAnswersButton = document.querySelector("#clearAnswersButton");
 
 const placeholder = document.querySelector("#placeholder");
 const startButton = document.querySelector("#startButton");
@@ -61,8 +56,6 @@ let fps = 0;
 let lastFrameAt = 0;
 const countHistory = [];
 const COUNT_HISTORY_SIZE = 5;
-let circleCount = null;
-let crossCount = null;
 
 // MediaPipe Pose Landmarkの番号
 const LANDMARK = {
@@ -460,8 +453,6 @@ async function startCamera() {
     lastFrameAt = 0;
     countHistory.length = 0;
 
-    captureCircleButton.disabled = false;
-    captureCrossButton.disabled = false;
 
     renderLoop();
 
@@ -559,37 +550,16 @@ function stopCamera() {
 
   startButton.disabled = false;
   stopButton.disabled = true;
-  captureCircleButton.disabled = true;
-  captureCrossButton.disabled = true;
   countHistory.length = 0;
 }
 
-// ○・×のラインの人数を現在の安定化済みカウントで記録する。
-function captureAnswer(type) {
-  const count = Number(currentEl.textContent);
-  if (!Number.isFinite(count)) return;
-
-  if (type === "circle") {
-    circleCount = count;
-    circleCountEl.textContent = String(count);
-  } else {
-    crossCount = count;
-    crossCountEl.textContent = String(count);
-  }
-}
-
-// 回答人数の記録をクリアする。
-function clearAnswerCounts() {
-  circleCount = null;
-  crossCount = null;
-  circleCountEl.textContent = "—";
-  crossCountEl.textContent = "—";
-}
 
 // 最大人数をリセット
 function resetMaxCount() {
   maxRaised = 0;
   maxEl.textContent = "0";
+  currentEl.textContent = "0";
+  countHistory.length = 0;
 }
 
 // イベント登録
@@ -606,21 +576,6 @@ stopButton.addEventListener(
 resetButton.addEventListener(
   "click",
   resetMaxCount
-);
-
-captureCircleButton.addEventListener(
-  "click",
-  () => captureAnswer("circle")
-);
-
-captureCrossButton.addEventListener(
-  "click",
-  () => captureAnswer("cross")
-);
-
-clearAnswersButton.addEventListener(
-  "click",
-  clearAnswerCounts
 );
 
 window.addEventListener(
