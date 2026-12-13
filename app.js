@@ -19,6 +19,28 @@ const placeholder = document.querySelector("#placeholder");
 const startButton = document.querySelector("#startButton");
 const stopButton = document.querySelector("#stopButton");
 const resetButton = document.querySelector("#resetButton");
+const errorLog = document.querySelector("#errorLog");
+
+function showError(title, error) {
+  const message = error?.message || String(error || "詳細不明のエラー");
+  const stack = error?.stack ? error.stack.split("\n").slice(0, 3).join("\n") : "";
+  if (errorLog) {
+    errorLog.hidden = false;
+    errorLog.textContent = `${title}\n${message}${stack ? "\n" + stack : ""}`;
+  }
+  if (statusEl) {
+    statusEl.textContent = "エラーが発生しました";
+    statusEl.className = "status error";
+  }
+}
+
+window.addEventListener("error", event => {
+  showError("JavaScriptエラー", event.error || event.message);
+});
+
+window.addEventListener("unhandledrejection", event => {
+  showError("非同期処理エラー", event.reason);
+});
 
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
@@ -478,40 +500,42 @@ async function startCamera() {
 function renderLoop() {
   if (!running) return;
 
-  const now = performance.now();
+  try {
+    const now = performance.now();
 
-  if (
-    video.readyState >= 2 &&
-    video.currentTime !== lastVideoTime &&
-    now - lastInferenceTime >= INFERENCE_INTERVAL
-  ) {
-    lastVideoTime = video.currentTime;
-    lastInferenceTime = now;
+    if (
+      video.readyState >= 2 &&
+      video.currentTime !== lastVideoTime &&
+      now - lastInferenceTime >= INFERENCE_INTERVAL
+    ) {
+      lastVideoTime = video.currentTime;
+      lastInferenceTime = now;
 
-    if (lastFrameAt > 0) {
-      const instantFps = 1000 / (now - lastFrameAt);
+      if (lastFrameAt > 0) {
+        const instantFps = 1000 / (now - lastFrameAt);
+        fps = fps ? fps * 0.8 + instantFps * 0.2 : instantFps;
+      }
 
-      fps = fps
-        ? fps * 0.8 + instantFps * 0.2
-        : instantFps;
+      lastFrameAt = now;
+      const poses = detectPosesInTiles();
+      const raisedIndices = updateCounts(poses);
+      drawResults(poses, raisedIndices);
+      fpsEl.textContent = `${Math.round(fps)} FPS`;
     }
 
-    lastFrameAt = now;
-
-    const poses = detectPosesInTiles();
-
-    const raisedIndices = updateCounts(poses);
-
-    drawResults(
-      poses,
-      raisedIndices
-    );
-
-    fpsEl.textContent =
-      `${Math.round(fps)} FPS`;
+    animationId = requestAnimationFrame(renderLoop);
+  } catch (error) {
+    console.error(error);
+    running = false;
+    if (animationId) cancelAnimationFrame(animationId);
+    animationId = null;
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    video.srcObject = null;
+    if (startButton) startButton.disabled = false;
+    if (stopButton) stopButton.disabled = true;
+    showError("映像解析エラー", error);
   }
-
-  animationId = requestAnimationFrame(renderLoop);
 }
 
 // カメラ停止
